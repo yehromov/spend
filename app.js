@@ -459,7 +459,7 @@ function showKp(v){
 }
 function drawAmt(){
   const e=$('#sExpr');
-  e.textContent=expr?expr.replace(/([+−×÷])/g,' $1 '):'0';
+  e.textContent=expr?expr.replace(/([+−×÷])/g,' $1 '):'0 Kč';
   e.className=(expr?'':'ph ')+(expr.length>16?'long':'');
   const live=/[+−×÷]/.test(expr)&&!isOp(expr.slice(-1));
   const r=live?evalExpr(expr):NaN;

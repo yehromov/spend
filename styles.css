@@ -192,3 +192,17 @@ input,select,textarea{font-size:17px}
 nav button{font-size:10px}
 #sRes{font-size:15px}
 .pv{font-size:22px}
+
+/* v24 */
+select{-webkit-appearance:none;appearance:none;padding-right:24px;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='14' viewBox='0 0 10 14' fill='none' stroke='%238e8e93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 5.5L5 2.5L8 5.5M2 8.5L5 11.5L8 8.5'/%3E%3C/svg%3E");
+ background-repeat:no-repeat;background-position:right 8px center;background-size:10px 14px}
+.filters select{padding-right:22px;background-position:right 6px center}
+.bal b{font-size:40px;font-weight:600;line-height:1.1}
+.filters select{padding:5px 15px 5px 8px;background-size:8px 12px;background-position:right 5px center;text-overflow:clip}
+/* v25 */
+.bal{font-size:22px}
+.sbox .mg{width:21px;height:21px;left:9px}
+.sx{width:15px;height:15px;right:11px}
+.sx svg{width:7px;height:7px}
+.bal b{font-size:22px;font-weight:700;line-height:1.2}
