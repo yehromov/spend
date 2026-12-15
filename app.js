@@ -35,14 +35,13 @@ const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const mKey=(y,m)=>`${y}-${pad(m+1)}`;
 const monthName=(y,m)=>new Date(y,m,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'});
 const icon=c=>`<div class="ic" style="background:${c.c}33">${c.e}</div>`;
 const dayFmt=new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
 const dayWd=new Intl.DateTimeFormat('en-GB',{weekday:'short'});
-const monS=new Intl.DateTimeFormat('en-GB',{month:'short'});
-const dayMon={format:dt=>dayWd.format(dt)+', '+dt.getDate()+' '+monS.format(dt)};
-const dayLabel=d=>{const dt=new Date(d+'T00:00');return per==='all'?dayFmt.format(dt):per==='m'?dayWd.format(dt)+', '+dt.getDate():dayMon.format(dt)};
+const monShort=new Intl.DateTimeFormat('en-GB',{month:'short'});
+// day header: "Sat, 5" in a month, "Sat, 5 Dec" in a year, the full date for all time
+const dayLabel=d=>{const dt=new Date(d+'T00:00');return per==='all'?dayFmt.format(dt):dayWd.format(dt)+', '+dt.getDate()+(per==='y'?' '+monShort.format(dt):'')};
 const cmp=(a,b)=>a.date<b.date?1:a.date>b.date?-1:((a.ts||'')<(b.ts||'')?1:(a.ts||'')>(b.ts||'')?-1:(a.id<b.id?1:-1));
 
 /* ---------- data hygiene: nothing broken gets into (or out of) storage ---------- */
@@ -169,15 +168,12 @@ let sp='main';        // settings page: 'main' | 'cats'
 const hasStrip=()=>per!=='all'&&(tab==='overview'||tab==='tx');
 
 /* ---------- date range + slider ---------- */
-const isoDate=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-const addDays=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return isoDate(d)};
 const periodKey=()=>per==='m'?anchor.slice(0,7):per==='y'?anchor.slice(0,4):'all';
 function periodRange(){
   if(per==='all')return null;
   if(per==='m')return [anchor.slice(0,7)+'-01',anchor.slice(0,7)+'-31'];
   return [anchor.slice(0,4)+'-01-01',anchor.slice(0,4)+'-12-31'];
 }
-const monShort=new Intl.DateTimeFormat('en-GB',{month:'short'});
 function periodList(){ // [{k,a,l}] oldest -> newest, from the first transaction to today
   const now=today(),old=sorted.length?sorted[sorted.length-1].date:now;
   const first=old<now?old:now,last=sorted.length&&sorted[0].date>now?sorted[0].date:now;
@@ -206,7 +202,6 @@ function pickPeriod(p,tap){
   if(tap)centerStrip(true);
   renderBody();
 }
-function bindStrip(){} // the month/year changes only when you tap a pill
 
 const TABS=['tx','overview','more'];
 function moveHi(){const n=$('nav');if(n&&!n.classList.contains('drag'))n.style.setProperty('--i',TABS.indexOf(tab))}
@@ -216,9 +211,9 @@ const bodyHtml=()=>tab==='overview'?viewOverview():tab==='tx'?viewTxShell():view
 function render(){
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));moveHi();
   $('#fab').style.display=tab==='more'?'none':'flex';
-  const m=$('#main');m.onscroll=null;m.classList.remove('slL','slR');
+  const m=$('#main');m.onscroll=null;
   m.innerHTML=(tab==='overview'?perSeg():'')+(hasStrip()?stripHtml():'')+`<div id="mbody">${bodyHtml()}</div>`;
-  centerStrip(false);bindStrip();bindBody();
+  centerStrip(false);bindBody();
   if(tab==='tx')refreshList(true);
 }
 function renderBody(){ // keeps the month slider in place
@@ -556,9 +551,9 @@ async function saveTx(){
 $('#sSave').onclick=saveTx;
 $('#sDel').onclick=async()=>{if(confirm('Delete this transaction?')){await removeTx(byId.get(S.id));$('#sheet').classList.remove('open');render()}};
 $('#fab').onclick=()=>openSheet();
+
 /* ---------- navigation: tabs, swipes, scroll to top ---------- */
-function slide(){} // no slide effects
-function goTab(t,dir){tab=t;if(t==='more')sp='main';render();$('#main').scrollTop=0;if(dir)slide(dir)}
+function goTab(t){tab=t;if(t==='more')sp='main';render();$('#main').scrollTop=0}
 function resetTx(){ // double tap on Transactions: default filters, latest month
   q={text:'',type:'all',cat:'all'};per='m';
   anchor=sorted.length&&sorted[0].date>today()?sorted[0].date:today();
@@ -577,7 +572,7 @@ let lastNav=0,navDragEnd=0;
     if(!nd)return;const s=nd;nd=null;if(!s.on)return;
     nav.classList.remove('drag');navDragEnd=Date.now();
     const i=Math.round(s.f);
-    if(TABS[i]!==tab)goTab(TABS[i],i>s.i0?1:-1);else nav.style.setProperty('--i',s.i0);
+    if(TABS[i]!==tab)goTab(TABS[i]);else nav.style.setProperty('--i',s.i0);
   };
   nav.addEventListener('pointerup',end);nav.addEventListener('pointercancel',end);
 }
@@ -586,17 +581,16 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   const t=b.dataset.tab,now=Date.now(),same=t===tab;
   if(same&&t==='tx'&&now-lastNav<350){lastNav=0;resetTx();return}
   lastNav=now;
-  if(same&&t==='more'&&sp==='cats'){sp='main';render();slide(-1);return}
+  if(same&&t==='more'&&sp==='cats'){sp='main';render();return}
   if(same){$('#main').scrollTo({top:0,behavior:'smooth'});return}
-  const ord=['tx','overview','more'];
-  goTab(t,ord.indexOf(t)>ord.indexOf(tab)?1:-1); // same slide as the swipe: forward comes from the right, back from the left
+  goTab(t);
 });
-function onSwipe(el,fn,rightOnly){el.rightOnly=rightOnly; // fn(dx,start) for a clear horizontal swipe
+function onSwipe(el,fn,rightOnly){ // calls fn(dx,start) after a clear horizontal swipe
   let s=null;
   el.addEventListener('touchstart',e=>{const t=e.touches[0];s=e.touches.length===1?{x:t.clientX,y:t.clientY,el:e.target}:null},{passive:true});
   el.addEventListener('touchend',e=>{
     if(!s)return;const t=e.changedTouches[0],dx=t.clientX-s.x,dy=t.clientY-s.y,st=s;s=null;
-    if(Math.abs(dx)<80||Math.abs(dx)<Math.abs(dy)*2||(el.rightOnly&&dx<0))return;
+    if(Math.abs(dx)<80||Math.abs(dx)<Math.abs(dy)*2||(rightOnly&&dx<0))return;
     if(st.el.closest&&st.el.closest('input,select,textarea'))return;
     fn(dx,st);
   },{passive:true});
@@ -604,8 +598,8 @@ function onSwipe(el,fn,rightOnly){el.rightOnly=rightOnly; // fn(dx,start) for a 
 onSwipe($('#main'),(dx,st)=>{
   if(Date.now()-lastSwipe<500||st.el.closest('#mstrip'))return;
   if(st.el.closest('.sw')&&st.x<innerWidth-EDGE)return; // on a row, left swipe = delete (start at the right edge to change screen)
-  if(tab==='more'&&sp==='cats'){if(dx>0){sp='main';render();$('#main').scrollTop=0;slide(-1)}return}
-  if(dx<0&&tab==='tx')goTab('overview',1);else if(dx>0&&tab==='overview')goTab('tx',-1);
+  if(tab==='more'&&sp==='cats'){if(dx>0){sp='main';render();$('#main').scrollTop=0}return}
+  if(dx<0&&tab==='tx')goTab('overview');else if(dx>0&&tab==='overview')goTab('tx');
 });
 onSwipe($('#sheet'),()=>$('#sCancel').click(),true);   // swipe right = Cancel
 onSwipe($('#csheet'),()=>$('#cCancel').click(),true);
@@ -666,10 +660,17 @@ $('#cDel').onclick=async()=>{
   await saveCats();
 };
 
-try{localStorage.removeItem('spend.fill')}catch(e){} // leftover from a removed experiment
-
 /* ---------- boot ---------- */
-store.load().then(d=>{txs=d.txs;startBalance=d.startBalance;if(Array.isArray(d.cats)&&d.cats.length){setCats(d.cats);let fx=false;for(const id of ['father','studentship']){const c=CAT[id];if(c&&c.t!=='i'){c.t='i';fx=true}}if(fx)store.setCats(CATS)}rebuild();render()});
+store.load().then(d=>{
+  txs=d.txs;startBalance=d.startBalance;
+  if(Array.isArray(d.cats)&&d.cats.length){
+    setCats(d.cats);
+    let fixed=false; // Father / Studentship were once saved as expenses; they are income
+    for(const id of ['father','studentship']){const c=CAT[id];if(c&&c.t!=='i'){c.t='i';fixed=true}}
+    if(fixed)store.setCats(CATS);
+  }
+  rebuild();render();
+});
 if('serviceWorker' in navigator){
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||reloaded||$('#sheet').classList.contains('open')||$('#csheet').classList.contains('open'))return;reloaded=true;location.reload()});
