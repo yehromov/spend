@@ -406,7 +406,7 @@ $('#main').onclick=e=>{
     return;
   }
   const it=e.target.closest('.item[data-id]');if(it){if(Date.now()-lastSwipe>400)openSheet(it.dataset.id);return}
-  if(e.target.closest('[data-sav]')){q={text:'',type:'e',cat:'savings'};tab='tx';render();return}
+  if(e.target.closest('[data-sav]')){q={text:'',type:'e',cat:'savings'};per='all';tab='tx';render();return}
   const ct=e.target.closest('.item[data-cat]');if(ct){q={text:'',type:ovType,cat:ct.dataset.cat};tab='tx';render()}
 };
 let searchTimer=0;
