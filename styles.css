@@ -206,3 +206,12 @@ select{-webkit-appearance:none;appearance:none;padding-right:24px;
 .sx{width:15px;height:15px;right:11px}
 .sx svg{width:7px;height:7px}
 .bal b{font-size:22px;font-weight:700;line-height:1.2}
+
+/* v27 */
+#sExpr .z,#sExpr .cur{color:#55575f}
+.sw .swbg{display:none}.sw[data-dir=l] .swbg{display:flex}
+.swpb{position:absolute;inset:0;background:#0a84ff;display:none;align-items:center;justify-content:flex-start;padding-left:22px;font-weight:600}
+.sw[data-dir=r] .swpb{display:flex}
+.pin{margin-left:6px;vertical-align:-1px}
+.cats{margin-top:6px}
+html{background:#0e0e10}

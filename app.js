@@ -53,7 +53,7 @@ function cleanTxs(list){
     const amount=t&&Number(t.amount);
     if(!t||!(amount>0)||!isFinite(amount)||!/^\d{4}-\d{2}-\d{2}$/.test(t.date)||(t.type!=='e'&&t.type!=='i')||typeof t.cat!=='string'){bad++;continue}
     let id=typeof t.id==='string'&&t.id?t.id:uid();while(seen.has(id))id=uid();seen.add(id);
-    out.push({id,ts:typeof t.ts==='string'?t.ts:t.date+'T00:00:00Z',type:t.type,cat:t.cat,amount:r2(amount),date:t.date,note:typeof t.note==='string'?t.note:''});
+    out.push({id,ts:typeof t.ts==='string'?t.ts:t.date+'T00:00:00Z',type:t.type,cat:t.cat,amount:r2(amount),date:t.date,note:typeof t.note==='string'?t.note:'',...(t.pin?{pin:1}:{})});
   }
   return {out,bad};
 }
@@ -256,6 +256,8 @@ function savingsCard(mo){
   return `<div class="piggy" data-sav="1"><div class="pig">🐷</div><div class="pt"><div class="mut small">Savings</div><div class="pv">${fmt(r2(all))}</div><div class="mut small">${per==='all'?'Saved in total':esc(lbl)+': '+fmt(r2(here))}</div></div><span class="mut chev">›</span></div>`;
 }
 
+const PIN='<svg class="pin" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M14.5 3l6.5 6.5-2 1-2.2-.2-3.6 3.6.4 3.2-1.4 1.4-3.8-3.8L4 20.5 3.5 20l4.6-4.7-3.8-3.8 1.4-1.4 3.2.4 3.6-3.6-.2-2.2z" fill="#0a84ff"/></svg>';
+
 /* ---------- transactions: static shell + virtualized list ---------- */
 const H_DAY=40,H_ITEM=62,OVERSCAN=600; // px
 let vrows=[],vtops=[],vtotal=0,vfrom=-1,vto=-1;
@@ -289,7 +291,9 @@ function filtered(){
 function refreshList(resetScroll){
   const a=filtered();
   vrows=[];vtops=[];let y=0,last='';
-  for(const t of a){
+  const pins=a.filter(t=>t.pin);
+  if(pins.length){vrows.push({d:'pin'});vtops.push(y);y+=H_DAY;for(const t of pins){vrows.push(t);vtops.push(y);y+=H_ITEM}}
+  for(const t of a){if(t.pin)continue;
     if(t.date!==last){last=t.date;vrows.push({d:t.date});vtops.push(y);y+=H_DAY}
     vrows.push(t);vtops.push(y);y+=H_ITEM;
   }
@@ -317,10 +321,10 @@ function paint(){
   let h='';
   for(let i=from;i<to;i++){
     const r=vrows[i];
-    if(r.d){h+=`<div class="day"><span>${dayLabel(r.d)}</span></div>`}
+    if(r.d){h+=`<div class="day"><span>${r.d==='pin'?'Pinned':dayLabel(r.d)}</span></div>`}
     else{const c=CAT[r.cat]||{n:r.cat,e:'?',c:'#888'};
       const pv=vrows[i-1],nx=vrows[i+1],pos=(pv&&pv.d?'f ':'')+(!nx||nx.d?'l':'');
-      h+=`<div class="sw ${pos}"><div class="swbg">Delete</div><div class="item" data-id="${r.id}">${icon(c)}<div class="t"><div>${esc(c.n)}</div>${r.note?`<div class="mut small" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.note)}</div>`:''}</div><div class="amt ${r.type==='i'?'green':''}">${r.type==='i'?'+':'−'}${fmt(r.amount)}</div></div></div>`}
+      h+=`<div class="sw ${pos}"><div class="swpb">${r.pin?'Unpin':'Pin'}</div><div class="swbg">Delete</div><div class="item" data-id="${r.id}">${icon(c)}<div class="t"><div>${esc(c.n)}${r.pin?PIN:''}</div>${r.note?`<div class="mut small" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.note)}</div>`:''}</div><div class="amt ${r.type==='i'?'green':''}">${r.type==='i'?'+':'−'}${fmt(r.amount)}</div></div></div>`}
   }
   const w=$('#vwin');w.style.transform=`translateY(${vtops[from]}px)`;w.innerHTML=h;
 }
@@ -336,11 +340,17 @@ function bindSwipe(){
       if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)*1.5){sw.on=true;sw.it.style.transition='none';try{sw.it.setPointerCapture(e.pointerId)}catch(_){}}
       else return;
     }
-    sw.dx=Math.min(0,Math.max(-sw.it.offsetWidth,dx));sw.it.style.transform=`translateX(${sw.dx}px)`;
+    const W=sw.it.offsetWidth;sw.dx=Math.min(W,Math.max(-W,dx));sw.it.parentNode.dataset.dir=sw.dx>0?'r':'l';sw.it.style.transform=`translateX(${sw.dx}px)`;
   };
   const end=async e=>{
     if(!sw)return;const s=sw;sw=null;if(!s.on)return;
     lastSwipe=Date.now();s.it.style.transition='transform .2s';
+    if(s.dx>90&&e.type==='pointerup'){ // swipe right = pin / unpin
+      s.it.style.transform='translateX(0)';
+      const t=byId.get(s.it.dataset.id);
+      try{await editTx(t,{pin:t.pin?0:1})}catch(_){alert('Could not save. Try again.')}
+      refreshList(false);return;
+    }
     const full=s.it.offsetWidth*0.6;
     if(s.dx<-full&&e.type==='pointerup'){ // swiped all the way: delete at once, no question
       s.it.style.transform=`translateX(-${s.it.offsetWidth}px)`;
@@ -354,6 +364,7 @@ function bindSwipe(){
       if(confirm('Delete this transaction?')){await removeTx(byId.get(s.it.dataset.id));refreshList(false);return}
     }
     s.it.style.transform='translateX(0)';
+    setTimeout(()=>{if(s.it.parentNode)s.it.parentNode.dataset.dir=''},220);
   };
   w.onpointerup=end;w.onpointercancel=end;
 }
@@ -459,8 +470,8 @@ function showKp(v){
 }
 function drawAmt(){
   const e=$('#sExpr');
-  e.textContent=expr?expr.replace(/([+−×÷])/g,' $1 '):'0 Kč';
-  e.className=(expr?'':'ph ')+(expr.length>16?'long':'');
+  e.innerHTML=`<span class="${expr?'':'z'}">${esc(expr?expr.replace(/([+−×÷])/g,' $1 '):'0')}</span><span class="cur"> Kč</span>`;
+  e.className=expr.length>14?'long':'';
   const live=/[+−×÷]/.test(expr)&&!isOp(expr.slice(-1));
   const r=live?evalExpr(expr):NaN;
   $('#sRes').textContent=isNaN(r)?'':'= '+fmt(r);
@@ -469,7 +480,7 @@ function drawAmt(){
 function press(k){
   const seg=lastSeg(expr);
   if(k==='⌫')expr=expr.slice(0,-1);
-  else if(isOp(k)){if(!expr)return;expr=isOp(expr.slice(-1))?expr.slice(0,-1)+k:expr+k}
+  else if(isOp(k)){if(!expr)expr='0';expr=isOp(expr.slice(-1))?expr.slice(0,-1)+k:expr+k}
   else if(k===','){if(seg.includes(','))return;expr+=seg===''?'0,':','}
   else{
     const dec=seg.split(',')[1];
@@ -662,5 +673,5 @@ store.load().then(d=>{txs=d.txs;startBalance=d.startBalance;if(Array.isArray(d.c
 if('serviceWorker' in navigator){
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||reloaded||$('#sheet').classList.contains('open')||$('#csheet').classList.contains('open'))return;reloaded=true;location.reload()});
-  navigator.serviceWorker.register('sw.js').catch(()=>{});
+  setTimeout(()=>navigator.serviceWorker.register('sw.js').then(r=>setTimeout(()=>r.update().catch(()=>{}),2000)).catch(()=>{}),1200); // after the first screen is up
 }
