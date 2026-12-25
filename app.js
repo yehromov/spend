@@ -27,6 +27,54 @@ let CATS=DEFAULT_CATS.map(c=>({...c}));
 let CAT=Object.fromEntries(CATS.map(c=>[c.id,c]));
 function setCats(a){CATS=a;CAT=Object.fromEntries(CATS.map(c=>[c.id,c]))}
 
+/* ---------- language: English / Russian (stored on this phone, applied before the first screen) ---------- */
+let lang='en';try{lang=localStorage.getItem('spend.lang')==='ru'?'ru':'en'}catch(e){}
+const RU={
+ 'Transactions':'Транзакции','Overview':'Обзор','Settings':'Настройки','Cancel':'Отмена','New':'Новая','Edit':'Изменить','Save':'Сохранить',
+ 'Expense':'Расход','Income':'Доход','Note':'Заметка','Delete transaction':'Удалить транзакцию','Category':'Категория','Emoji':'Эмодзи','Name':'Название',
+ 'Colour':'Цвет','Hide from the add screen (history stays)':'Скрыть на экране добавления (история сохранится)','Delete category':'Удалить категорию','Loading…':'Загрузка…',
+ 'Search':'Поиск','Month':'Месяц','Year':'Год','All':'Все','All time':'Всё время','All categories':'Все категории','Expenses + Income':'Расходы + Доходы',
+ 'Expenses':'Расходы','Pinned':'Закреплённые','Balance':'Баланс','Nothing found':'Ничего не найдено','Delete':'Удалить','Pin':'Закрепить','Unpin':'Открепить',
+ 'Spent':'Потрачено','Earned':'Получено','No expenses in this period':'Нет расходов за этот период','No income in this period':'Нет доходов за этот период',
+ 'Spending by category':'Расходы по категориям','Income by category':'Доходы по категориям','Savings':'Сбережения','Saved in total':'Накоплено всего',
+ 'Categories':'Категории','Add category':'Добавить категорию','Data':'Данные','Language':'Язык','Starting balance (CZK)':'Начальный баланс (CZK)',
+ '⬇︎ Back up data (JSON)':'⬇︎ Резервная копия (JSON)','⬆︎ Restore from backup (JSON)':'⬆︎ Восстановить из копии (JSON)','hidden':'скрыта',
+ '{0} stored on this phone. {1} Back up regularly; iOS can clear web app storage in rare cases.':'Хранится на этом телефоне: {0}. {1} Делайте резервные копии: в редких случаях iOS может очистить данные веб-приложения.',
+ 'Last backup: {0}.':'Последняя копия: {0}.','never':'никогда','today':'сегодня','yesterday':'вчера','{0} days ago':'{0} дн. назад',
+ 'Delete this transaction?':'Удалить эту транзакцию?','Enter an amount above 0':'Введите сумму больше 0','Choose a category':'Выберите категорию',
+ 'Could not save on this phone. Try again, and make a backup if it keeps happening.':'Не удалось сохранить на телефоне. Попробуйте ещё раз и сделайте резервную копию, если повторится.',
+ 'Could not save. Try again.':'Не удалось сохранить. Попробуйте ещё раз.','Could not delete. Try again.':'Не удалось удалить. Попробуйте ещё раз.',
+ 'Replace current data with {0}?':'Заменить текущие данные на {0}?','({0} invalid entries will be skipped.)':'(Некорректных записей будет пропущено: {0}.)',
+ 'Could not read that file.':'Не удалось прочитать файл.','Edit category':'Изменить категорию','New expense category':'Новая категория расходов','New income category':'Новая категория доходов',
+ '{0} transactions use this category. What should happen to them?':'Транзакций в этой категории: {0}. Что с ними сделать?','No transactions use this category.':'В этой категории нет транзакций.',
+ 'Keep them in history (hide the category)':'Оставить в истории (скрыть категорию)','Move them to {0}':'Перенести в «{0}»','Enter a name':'Введите название',
+ 'A category with this name already exists':'Категория с таким названием уже есть','Keep at least one category of this kind.':'Должна остаться хотя бы одна категория этого типа.',
+ 'Hide "{0}"? Its {1} transactions stay in your history, but it disappears from the add screen.':'Скрыть «{0}»? Её транзакции ({1}) останутся в истории, но категория пропадёт с экрана добавления.',
+ 'Delete "{0}" and move {1} transactions to "{2}"? This can\'t be undone.':'Удалить «{0}» и перенести транзакции ({1}) в «{2}»? Это нельзя отменить.',
+ 'Delete "{0}"? This can\'t be undone.':'Удалить «{0}»? Это нельзя отменить.'
+};
+const RU_CATS={groceries:'Продукты',restaurant:'Рестораны',stuff:'Вещи',cosmetics:'Здоровье',clothes:'Одежда',entertainment:'Развлечения',sport:'Спорт',presents:'Подарки',flat:'Жильё',internet:'Интернет',transport:'Транспорт',phone:'Телефон',subs:'Подписки',documents:'Документы',traveling:'Путешествия',storing:'Хранение',savings:'Сбережения',work:'Работа',extra:'Доп. доход',father:'Отец',studentship:'Стипендия'};
+const EN_NAMES=Object.fromEntries(DEFAULT_CATS.map(c=>[c.id,c.n]));
+const tr=(k,...a)=>(lang==='ru'&&RU[k]||k).replace(/\{(\d)\}/g,(_,i)=>a[i]);
+const cn=c=>lang==='ru'&&RU_CATS[c.id]&&c.n===EN_NAMES[c.id]?RU_CATS[c.id]:c.n; // default categories show in Russian until you rename them
+const nTx=n=>lang!=='ru'?n+' transactions':n+' '+(n%10===1&&n%100!==11?'транзакция':n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'транзакции':'транзакций');
+let loc,dayFmt,dayWd,monShort;
+function initLocale(){
+  loc=lang==='ru'?'ru-RU':'en-GB';document.documentElement.lang=lang;
+  dayFmt=new Intl.DateTimeFormat(loc,{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+  dayWd=new Intl.DateTimeFormat(loc,{weekday:'short'});
+  monShort=new Intl.DateTimeFormat(loc,{month:'short'});
+}
+function applyLang(){ // static texts in index.html carry data-i (text) or data-ip (placeholder)
+  document.querySelectorAll('[data-i]').forEach(e=>e.textContent=tr(e.dataset.i));
+  document.querySelectorAll('[data-ip]').forEach(e=>e.placeholder=tr(e.dataset.ip));
+}
+function setLang(l){
+  lang=l==='ru'?'ru':'en';try{localStorage.setItem('spend.lang',lang)}catch(e){}
+  initLocale();applyLang();render();
+}
+initLocale();
+
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
 const nf=new Intl.NumberFormat('cs-CZ',{style:'currency',currency:'CZK',minimumFractionDigits:0,maximumFractionDigits:2});
@@ -35,11 +83,8 @@ const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const monthName=(y,m)=>new Date(y,m,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+const monthName=(y,m)=>new Date(y,m,1).toLocaleDateString(loc,{month:'long',year:'numeric'});
 const icon=c=>`<div class="ic" style="background:${c.c}33">${c.e}</div>`;
-const dayFmt=new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
-const dayWd=new Intl.DateTimeFormat('en-GB',{weekday:'short'});
-const monShort=new Intl.DateTimeFormat('en-GB',{month:'short'});
 // day header: "Sat, 5" in a month, "Sat, 5 Dec" in a year, the full date for all time
 const dayLabel=d=>{const dt=new Date(d+'T00:00');return per==='all'?dayFmt.format(dt):dayWd.format(dt)+', '+dt.getDate()+(per==='y'?' '+monShort.format(dt):'')};
 const cmp=(a,b)=>a.date<b.date?1:a.date>b.date?-1:((a.ts||'')<(b.ts||'')?1:(a.ts||'')>(b.ts||'')?-1:(a.id<b.id?1:-1));
@@ -72,9 +117,9 @@ function noteLower(t){let v=lc.get(t.id);if(v===undefined){v=(t.note||'').toLowe
 function markBackup(){try{localStorage.setItem('spend.lastBackup',String(Date.now()))}catch(e){}}
 function lastBackupText(){
   let v=0;try{v=+localStorage.getItem('spend.lastBackup')}catch(e){}
-  if(!v)return 'Last backup: never.';
+  if(!v)return tr('Last backup: {0}.',tr('never'));
   const d=Math.floor((Date.now()-v)/864e5);
-  return 'Last backup: '+(d<1?'today':d===1?'yesterday':d+' days ago')+'.';
+  return tr('Last backup: {0}.',d<1?tr('today'):d===1?tr('yesterday'):tr('{0} days ago',d));
 }
 
 /* ---------- storage: IndexedDB (falls back to localStorage) ---------- */
@@ -189,7 +234,7 @@ function stripHtml(){
   const k0=periodKey();
   return `<div id="mstrip">${periodList().map(p=>`<button class="pill${p.k===k0?' on':''}" data-k="${p.k}" data-a="${p.a}">${p.l}</button>`).join('')}</div>`;
 }
-const perSeg=()=>`<div class="seg sm" id="perSeg">${[['m','Month'],['y','Year'],['all','All']].map(([k,l])=>`<button data-per="${k}" class="${per===k?'on':''}">${l}</button>`).join('')}</div>`;
+const perSeg=()=>`<div class="seg sm" id="perSeg">${[['m','Month'],['y','Year'],['all','All']].map(([k,l])=>`<button data-per="${k}" class="${per===k?'on':''}">${tr(l)}</button>`).join('')}</div>`;
 function centerStrip(smooth){
   const s=$('#mstrip');if(!s)return;const p=s.querySelector('.pill.on');if(!p)return;
   const left=p.offsetLeft-(s.clientWidth-p.offsetWidth)/2;
@@ -238,17 +283,17 @@ function viewOverview(){
   const rows=Object.entries(mo.cat).filter(r=>r[1]>0&&CAT[r[0]]?.t===ovType).sort((a,b)=>b[1]-a[1]);
   let donut='',off=0;const R=70,C=2*Math.PI*R;
   rows.forEach(([id,v])=>{const f=v/total;donut+=`<circle r="${R}" cx="90" cy="90" fill="none" stroke="${CAT[id]?.c||'#888'}" stroke-width="26" stroke-dasharray="${f*C} ${C}" stroke-dashoffset="${-off*C}" transform="rotate(-90 90 90)"/>`;off+=f});
-  const donutSvg=rows.length?`<svg viewBox="0 0 180 180" width="190" height="190" style="display:block;margin:0 auto">${donut}<text x="90" y="86" text-anchor="middle" fill="#8e93a0" font-size="11">${ovType==='e'?'Spent':'Earned'}</text><text x="90" y="106" text-anchor="middle" fill="#fff" font-size="16" font-weight="600">${fmt(total)}</text></svg>`:`<div class="empty">No ${ovType==='e'?'expenses':'income'} in this period</div>`;
-  const legend=rows.map(([id,v])=>{const c=CAT[id]||{n:id,e:'?',c:'#888'};return `<div class="item" data-cat="${id}">${icon(c)}<div class="t"><div>${esc(c.n)}</div><div class="bar"><i style="width:${v/rows[0][1]*100}%;background:${c.c}"></i></div></div><div style="text-align:right"><div>${fmt(v)}</div><div class="mut small">${Math.round(v/total*100)}%</div></div></div>`}).join('');
-  return `<div class="seg" id="ovSeg"><button data-ov="e" class="${ovType==='e'?'on':''}">Expenses</button><button data-ov="i" class="${ovType==='i'?'on':''}">Income</button></div>
-  <div class="card"><b>${ovType==='e'?'Spending':'Income'} by category</b><div style="margin:12px 0">${donutSvg}</div><div class="leg">${legend}</div></div>${savingsCard(mo)}`;
+  const donutSvg=rows.length?`<svg viewBox="0 0 180 180" width="190" height="190" style="display:block;margin:0 auto">${donut}<text x="90" y="86" text-anchor="middle" fill="#8e93a0" font-size="11">${tr(ovType==='e'?'Spent':'Earned')}</text><text x="90" y="106" text-anchor="middle" fill="#fff" font-size="16" font-weight="600">${fmt(total)}</text></svg>`:`<div class="empty">${tr(ovType==='e'?'No expenses in this period':'No income in this period')}</div>`;
+  const legend=rows.map(([id,v])=>{const c=CAT[id]||{n:id,e:'?',c:'#888'};return `<div class="item" data-cat="${id}">${icon(c)}<div class="t"><div>${esc(cn(c))}</div><div class="bar"><i style="width:${v/rows[0][1]*100}%;background:${c.c}"></i></div></div><div style="text-align:right"><div>${fmt(v)}</div><div class="mut small">${Math.round(v/total*100)}%</div></div></div>`}).join('');
+  return `<div class="seg" id="ovSeg"><button data-ov="e" class="${ovType==='e'?'on':''}">${tr('Expenses')}</button><button data-ov="i" class="${ovType==='i'?'on':''}">${tr('Income')}</button></div>
+  <div class="card"><b>${tr(ovType==='e'?'Spending by category':'Income by category')}</b><div style="margin:12px 0">${donutSvg}</div><div class="leg">${legend}</div></div>${savingsCard(mo)}`;
 }
 
 function savingsCard(mo){
   const c=CAT.savings;if(!c)return '';
   let all=0;for(const m of months.values())all+=m.cat.savings||0;
-  const here=mo.cat.savings||0,lbl=per==='m'?monthName(+anchor.slice(0,4),+anchor.slice(5,7)-1):per==='y'?anchor.slice(0,4):'All time';
-  return `<div class="piggy" data-sav="1"><div class="pig">🐷</div><div class="pt"><div class="mut small">Savings</div><div class="pv">${fmt(r2(all))}</div><div class="mut small">${per==='all'?'Saved in total':esc(lbl)+': '+fmt(r2(here))}</div></div><span class="mut chev">›</span></div>`;
+  const here=mo.cat.savings||0,lbl=per==='m'?monthName(+anchor.slice(0,4),+anchor.slice(5,7)-1):per==='y'?anchor.slice(0,4):tr('All time');
+  return `<div class="piggy" data-sav="1"><div class="pig">🐷</div><div class="pt"><div class="mut small">${tr('Savings')}</div><div class="pv">${fmt(r2(all))}</div><div class="mut small">${per==='all'?tr('Saved in total'):esc(lbl)+': '+fmt(r2(here))}</div></div><span class="mut chev">›</span></div>`;
 }
 
 const PIN='<svg class="pin" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M14.5 3l6.5 6.5-2 1-2.2-.2-3.6 3.6.4 3.2-1.4 1.4-3.8-3.8L4 20.5 3.5 20l4.6-4.7-3.8-3.8 1.4-1.4 3.2.4 3.6-3.6-.2-2.2z" fill="#0a84ff"/></svg>';
@@ -259,19 +304,19 @@ let vrows=[],vtops=[],vtotal=0,vfrom=-1,vto=-1;
 
 function viewTxShell(){
   if(q.cat!=='all'&&!CAT[q.cat])q.cat='all';
-  const catOpts=`<option value="all">All categories</option>`+CATS.filter(c=>q.type==='all'||c.t===q.type).map(c=>`<option value="${c.id}" ${q.cat===c.id?'selected':''}>${esc(c.n)}</option>`).join('');
-  return `<div class="sbox"><svg class="mg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input id="qText" placeholder="Search" value="${esc(q.text)}" autocomplete="off" autocorrect="off" enterkeyhint="search"><button class="sx" id="qClear" aria-label="Clear search" style="display:${q.text?'block':'none'}"><svg viewBox="0 0 10 10" width="8" height="8"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="#000" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
-  <div class="filters"><select id="qScope" style="flex:.8">${[['m','Month'],['y','Year'],['all','All time']].map(([k,l])=>`<option value="${k}" ${per===k?'selected':''}>${l}</option>`).join('')}</select>
-  <select id="qCat" style="flex:1.05">${catOpts}</select>
-  <select id="qType" style="flex:1.5"><option value="all">Expenses + Income</option><option value="e" ${q.type==='e'?'selected':''}>Expenses</option><option value="i" ${q.type==='i'?'selected':''}>Income</option></select></div>
-  <div class="bal"><span class="mut">Balance</span><b id="qBal"></b></div>
+  const catOpts=`<option value="all">${tr('All categories')}</option>`+CATS.filter(c=>q.type==='all'||c.t===q.type).map(c=>`<option value="${c.id}" ${q.cat===c.id?'selected':''}>${esc(cn(c))}</option>`).join('');
+  return `<div class="sbox"><svg class="mg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input id="qText" placeholder="${tr('Search')}" value="${esc(q.text)}" autocomplete="off" autocorrect="off" enterkeyhint="search"><button class="sx" id="qClear" aria-label="Clear search" style="display:${q.text?'block':'none'}"><svg viewBox="0 0 10 10" width="8" height="8"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="#000" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+  <div class="filters"><select id="qScope" style="flex:.7">${[['m','Month'],['y','Year'],['all','All time']].map(([k,l])=>`<option value="${k}" ${per===k?'selected':''}>${tr(l)}</option>`).join('')}</select>
+  <select id="qCat" style="flex:1.25">${catOpts}</select>
+  <select id="qType" style="flex:1.45"><option value="all">${tr('Expenses + Income')}</option><option value="e" ${q.type==='e'?'selected':''}>${tr('Expenses')}</option><option value="i" ${q.type==='i'?'selected':''}>${tr('Income')}</option></select></div>
+  <div class="bal"><span class="mut">${tr('Balance')}</span><b id="qBal"></b></div>
   <div id="vspace"><div id="vwin"></div></div>`;
 }
 
 function filtered(){
   const rg=periodRange();
   const s=q.text.trim().toLowerCase();
-  const cm=s?new Set(CATS.filter(c=>c.n.toLowerCase().includes(s)).map(c=>c.id)):null;
+  const cm=s?new Set(CATS.filter(c=>c.n.toLowerCase().includes(s)||cn(c).toLowerCase().includes(s)).map(c=>c.id)):null;
   const out=[];
   for(const t of sorted){
     if(rg){if(t.date>rg[1])continue;if(t.date<rg[0])break}
@@ -297,7 +342,7 @@ function refreshList(resetScroll){
   const sp=$('#vspace');
   sp.style.height=vtotal+'px';
   const m=$('#main');
-  if(!a.length){sp.style.height='auto';$('#vwin').style.position='static';$('#vwin').style.transform='none';$('#vwin').innerHTML='<div class="empty">Nothing found</div>';m.onscroll=null;return}
+  if(!a.length){sp.style.height='auto';$('#vwin').style.position='static';$('#vwin').style.transform='none';$('#vwin').innerHTML=`<div class="empty">${tr('Nothing found')}</div>`;m.onscroll=null;return}
   $('#vwin').style.position='absolute';
   if(resetScroll)m.scrollTop=0;
   m.onscroll=()=>{if(!ticking){ticking=true;requestAnimationFrame(()=>{ticking=false;paint()})}};
@@ -316,10 +361,10 @@ function paint(){
   let h='';
   for(let i=from;i<to;i++){
     const r=vrows[i];
-    if(r.d){h+=`<div class="day"><span>${r.d==='pin'?'Pinned':dayLabel(r.d)}</span></div>`}
+    if(r.d){h+=`<div class="day"><span>${r.d==='pin'?tr('Pinned'):dayLabel(r.d)}</span></div>`}
     else{const c=CAT[r.cat]||{n:r.cat,e:'?',c:'#888'};
       const pv=vrows[i-1],nx=vrows[i+1],pos=(pv&&pv.d?'f ':'')+(!nx||nx.d?'l':'');
-      h+=`<div class="sw ${pos}"><div class="swpb">${r.pin?'Unpin':'Pin'}</div><div class="swbg">Delete</div><div class="item" data-id="${r.id}">${icon(c)}<div class="t"><div>${esc(c.n)}${r.pin?PIN:''}</div>${r.note?`<div class="mut small" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.note)}</div>`:''}</div><div class="amt ${r.type==='i'?'green':''}">${r.type==='i'?'+':'−'}${fmt(r.amount)}</div></div></div>`}
+      h+=`<div class="sw ${pos}"><div class="swpb">${tr(r.pin?'Unpin':'Pin')}</div><div class="swbg">${tr('Delete')}</div><div class="item" data-id="${r.id}">${icon(c)}<div class="t"><div>${esc(cn(c))}${r.pin?PIN:''}</div>${r.note?`<div class="mut small" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.note)}</div>`:''}</div><div class="amt ${r.type==='i'?'green':''}">${r.type==='i'?'+':'−'}${fmt(r.amount)}</div></div></div>`}
   }
   const w=$('#vwin');w.style.transform=`translateY(${vtops[from]}px)`;w.innerHTML=h;
 }
@@ -343,20 +388,20 @@ function bindSwipe(){
     if(s.dx>90&&e.type==='pointerup'){ // swipe right = pin / unpin
       s.it.style.transform='translateX(0)';
       const t=byId.get(s.it.dataset.id);
-      try{await editTx(t,{pin:t.pin?0:1})}catch(_){alert('Could not save. Try again.')}
+      try{await editTx(t,{pin:t.pin?0:1})}catch(_){alert(tr('Could not save. Try again.'))}
       refreshList(false);return;
     }
     const full=s.it.offsetWidth*0.6;
     if(s.dx<-full&&e.type==='pointerup'){ // swiped all the way: delete at once, no question
       s.it.style.transform=`translateX(-${s.it.offsetWidth}px)`;
       await new Promise(r=>setTimeout(r,180));
-      try{await removeTx(byId.get(s.it.dataset.id))}catch(_){alert('Could not delete. Try again.');s.it.style.transform='translateX(0)';return}
+      try{await removeTx(byId.get(s.it.dataset.id))}catch(_){alert(tr('Could not delete. Try again.'));s.it.style.transform='translateX(0)';return}
       refreshList(false);return;
     }
     if(s.dx<-90&&e.type==='pointerup'){
       s.it.style.transform='translateX(-110px)';
       await new Promise(r=>setTimeout(r,60));
-      if(confirm('Delete this transaction?')){await removeTx(byId.get(s.it.dataset.id));refreshList(false);return}
+      if(confirm(tr('Delete this transaction?'))){await removeTx(byId.get(s.it.dataset.id));refreshList(false);return}
     }
     s.it.style.transform='translateX(0)';
     setTimeout(()=>{if(s.it.parentNode)s.it.parentNode.dataset.dir=''},220);
@@ -366,27 +411,30 @@ function bindSwipe(){
 
 /* ---------- settings ---------- */
 function catRows(type){
-  return CATS.filter(c=>c.t===type).map(c=>`<div class="item crow" data-editcat="${c.id}">${icon(c)}<div class="t"><div>${esc(c.n)}</div></div>${c.h?'<span class="mut small">hidden</span>':''}<span class="mut chev">›</span></div>`).join('');
+  return CATS.filter(c=>c.t===type).map(c=>`<div class="item crow" data-editcat="${c.id}">${icon(c)}<div class="t"><div>${esc(cn(c))}</div></div>${c.h?`<span class="mut small">${tr('hidden')}</span>`:''}<span class="mut chev">›</span></div>`).join('');
 }
 function viewMore(){
-  if(sp==='cats')return `<div class="back" data-sp="main">‹ Settings</div><h1>Categories</h1>
-  <div class="sec">Expenses</div>
-  <div class="card">${catRows('e')}<button class="btn add" data-addcat="e"><span class="plus">+</span>Add category</button></div>
-  <div class="sec">Income</div>
-  <div class="card">${catRows('i')}<button class="btn add" data-addcat="i"><span class="plus">+</span>Add category</button></div>`;
-  return `<h1>Settings</h1>
-  <div class="card"><div class="item crow" data-sp="cats"><div class="ic" style="background:#6b7cff33">🏷️</div><div class="t"><div>Categories</div></div><span class="mut chev">›</span></div></div>
-  <div class="sec">Data</div>
-  <div class="card"><div class="mut small">Starting balance (CZK)</div><input id="startBal" type="number" inputmode="decimal" value="${startBalance}" style="margin-top:8px"></div>
-  <button class="btn" data-act="exportJson">⬇︎ Back up data (JSON)</button>
-  <button class="btn" data-act="importJson">⬆︎ Restore from backup (JSON)</button>
+  if(sp==='cats')return `<div class="back" data-sp="main">‹ ${tr('Settings')}</div><h1>${tr('Categories')}</h1>
+  <div class="sec">${tr('Expenses')}</div>
+  <div class="card">${catRows('e')}<button class="btn add" data-addcat="e"><span class="plus">+</span>${tr('Add category')}</button></div>
+  <div class="sec">${tr('Income')}</div>
+  <div class="card">${catRows('i')}<button class="btn add" data-addcat="i"><span class="plus">+</span>${tr('Add category')}</button></div>`;
+  return `<h1>${tr('Settings')}</h1>
+  <div class="card"><div class="item crow" data-sp="cats"><div class="ic" style="background:#6b7cff33">🏷️</div><div class="t"><div>${tr('Categories')}</div></div><span class="mut chev">›</span></div></div>
+  <div class="sec">${tr('Language')}</div>
+  <div class="seg" id="langSeg"><button data-lang="en" class="${lang==='en'?'on':''}">English</button><button data-lang="ru" class="${lang==='ru'?'on':''}">Русский</button></div>
+  <div class="sec">${tr('Data')}</div>
+  <div class="card"><div class="mut small">${tr('Starting balance (CZK)')}</div><input id="startBal" type="number" inputmode="decimal" value="${startBalance}" style="margin-top:8px"></div>
+  <button class="btn" data-act="exportJson">${tr('⬇︎ Back up data (JSON)')}</button>
+  <button class="btn" data-act="importJson">${tr('⬆︎ Restore from backup (JSON)')}</button>
   <input type="file" id="file" accept=".json,application/json" style="display:none">
-  <p class="mut small">${txs.length} transactions stored on this phone. ${lastBackupText()} Back up regularly; iOS can clear web app storage in rare cases.</p>`;
+  <p class="mut small">${tr('{0} stored on this phone. {1} Back up regularly; iOS can clear web app storage in rare cases.',nTx(txs.length),lastBackupText())}</p>`;
 }
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 
 /* ---------- events ---------- */
 $('#main').onclick=e=>{
+  const lg=e.target.closest('[data-lang]');if(lg){setLang(lg.dataset.lang);return}
   const pill=e.target.closest('.pill');if(pill){pickPeriod(pill,true);return}
   const pe=e.target.closest('[data-per]');if(pe){per=pe.dataset.per;render();return}
   const sg=e.target.closest('[data-sp]');if(sg){sp=sg.dataset.sp;render();$('#main').scrollTop=0;return}
@@ -417,11 +465,11 @@ function bindBody(){
       const d=JSON.parse(await file.text());if(!Array.isArray(d.txs))throw 0;
       const {out,bad}=cleanTxs(d.txs);
       if(!out.length&&d.txs.length)throw 0;
-      if(!confirm(`Replace current data with ${out.length} transactions?`+(bad?` (${bad} invalid entries will be skipped.)`:'')))return;
+      if(!confirm(tr('Replace current data with {0}?',nTx(out.length))+(bad?' '+tr('({0} invalid entries will be skipped.)',bad):'')))return;
       const cats=cleanCats(d.cats),sb=Number(d.startBalance)||0;
       await store.replaceAll(out,sb,cats.length?cats:CATS);
       txs=out;startBalance=sb;if(cats.length)setCats(cats);rebuild();render();
-    }catch(e){alert('Could not read that file.')}
+    }catch(e){alert(tr('Could not read that file.'))}
   };
   const sb=$('#startBal');if(sb)sb.onchange=()=>{startBalance=parseFloat(sb.value)||0;store.setStart(startBalance)};
   const qt=$('#qText');
@@ -470,7 +518,7 @@ function drawAmt(){
   const live=/[+−×÷]/.test(expr)&&!isOp(expr.slice(-1));
   const r=live?evalExpr(expr):NaN;
   $('#sRes').textContent=isNaN(r)?'':'= '+fmt(r);
-  const act=$('#kAct');act.textContent=live?'=':'Save';act.dataset.mode=live?'eq':'save';
+  const act=$('#kAct');act.textContent=live?'=':tr('Save');act.dataset.mode=live?'eq':'save';
 }
 function press(k){
   const seg=lastSeg(expr);
@@ -516,14 +564,14 @@ function fitNote(){ // lift the sheet by the keyboard height so the note sits ri
 if(window.visualViewport){visualViewport.addEventListener('resize',fitNote);visualViewport.addEventListener('scroll',fitNote)}
 
 function drawCats(){
-  $('#sCats').innerHTML=CATS.filter(c=>c.t===S.type&&(!c.h||c.id===S.cat)).map(c=>`<div data-c="${c.id}" class="${S.cat===c.id?'on':''}">${icon(c)}<span>${esc(c.n)}</span></div>`).join('');
+  $('#sCats').innerHTML=CATS.filter(c=>c.t===S.type&&(!c.h||c.id===S.cat)).map(c=>`<div data-c="${c.id}" class="${S.cat===c.id?'on':''}">${icon(c)}<span>${esc(cn(c))}</span></div>`).join('');
 }
 $('#sCats').onclick=e=>{const d=e.target.closest('div[data-c]');if(d){if(S.cat===d.dataset.c){S.cat=null;drawCats();showKp(false)}else{S.cat=d.dataset.c;drawCats();showKp(true)}}};
 function setType(t){S.type=t;document.querySelectorAll('#sType button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(!S.cat||CAT[S.cat].t!==t)S.cat=null;drawCats()}
 function openSheet(id){
   const t=id?byId.get(id):null;
   S={id:id||null,type:t?t.type:'e',cat:t?t.cat:null};
-  $('#sTitle').textContent=t?'Edit':'New';
+  $('#sTitle').textContent=tr(t?'Edit':'New');
   expr=t?String(t.amount).replace('.',','):'';drawAmt();showKp(false);
   $('#sDate').value=t?t.date:today();
   $('#sNote').value=t?t.note||'':'';
@@ -536,20 +584,20 @@ $('#sCancel').onclick=()=>$('#sheet').classList.remove('open');
 async function saveTx(){
   if(saving)return;
   const amount=evalExpr(expr);
-  if(!(amount>0))return alert('Enter an amount above 0');
-  if(!S.cat)return alert('Choose a category');
+  if(!(amount>0))return alert(tr('Enter an amount above 0'));
+  if(!S.cat)return alert(tr('Choose a category'));
   const date=$('#sDate').value||today();
   const rec={type:S.type,cat:S.cat,amount,date,note:$('#sNote').value.trim()};
   saving=true;
   try{
     if(S.id)await editTx(byId.get(S.id),rec);else await addTx({id:uid(),ts:new Date().toISOString(),...rec});
-  }catch(e){saving=false;return alert('Could not save on this phone. Try again, and make a backup if it keeps happening.')}
+  }catch(e){saving=false;return alert(tr('Could not save on this phone. Try again, and make a backup if it keeps happening.'))}
   saving=false;
   if(per!=='all')anchor=date;
   $('#sheet').classList.remove('open');render();
 }
 $('#sSave').onclick=saveTx;
-$('#sDel').onclick=async()=>{if(confirm('Delete this transaction?')){await removeTx(byId.get(S.id));$('#sheet').classList.remove('open');render()}};
+$('#sDel').onclick=async()=>{if(confirm(tr('Delete this transaction?'))){await removeTx(byId.get(S.id));$('#sheet').classList.remove('open');render()}};
 $('#fab').onclick=()=>openSheet();
 
 /* ---------- navigation: tabs, swipes, scroll to top ---------- */
@@ -620,16 +668,16 @@ function drawPrev(){const e=firstEmoji($('#cEmoji').value.trim())||'🏷️';$('
 function openCat(id,type){
   const cat=id?CAT[id]:null;
   CE={id:id||null,type:cat?cat.t:type,color:cat?cat.c:PALETTE[0]};
-  $('#cTitle').textContent=cat?'Edit category':(CE.type==='e'?'New expense category':'New income category');
-  $('#cEmoji').value=cat?cat.e:'';$('#cName').value=cat?cat.n:'';$('#cHide').checked=!!(cat&&cat.h);
+  $('#cTitle').textContent=tr(cat?'Edit category':CE.type==='e'?'New expense category':'New income category');
+  $('#cEmoji').value=cat?cat.e:'';$('#cName').value=cat?cn(cat):'';$('#cHide').checked=!!(cat&&cat.h);
   drawSw();
   const box=$('#cDelBox');box.style.display=cat?'block':'none';
   if(cat){
     const used=txs.filter(t=>t.cat===cat.id).length;
-    $('#cUsed').textContent=used?`${used} transactions use this category. What should happen to them?`:'No transactions use this category.';
+    $('#cUsed').textContent=used?tr('{0} transactions use this category. What should happen to them?',used):tr('No transactions use this category.');
     const others=CATS.filter(x=>x.t===cat.t&&x.id!==cat.id);
     const mv=$('#cMove');mv.style.display=used?'block':'none';
-    mv.innerHTML=`<option value="">Keep them in history (hide the category)</option>`+others.map(x=>`<option value="${x.id}">Move them to ${esc(x.n)}</option>`).join('');
+    mv.innerHTML=`<option value="">${tr('Keep them in history (hide the category)')}</option>`+others.map(x=>`<option value="${x.id}">${esc(tr('Move them to {0}',cn(x)))}</option>`).join('');
   }
   $('#csheet').classList.add('open');
 }
@@ -639,21 +687,21 @@ $('#cEmoji').oninput=drawPrev;
 $('#cSw').onclick=e=>{const b=e.target.closest('[data-col]');if(b){CE.color=b.dataset.col;drawSw()}};
 $('#cSave').onclick=async()=>{
   const n=$('#cName').value.trim(),e=firstEmoji($('#cEmoji').value.trim())||'🏷️',h=$('#cHide').checked;
-  if(!n)return alert('Enter a name');
-  if(CATS.some(c=>c.t===CE.type&&c.id!==CE.id&&c.n.toLowerCase()===n.toLowerCase()))return alert('A category with this name already exists');
-  if(CE.id){const cat=CAT[CE.id];cat.n=n;cat.e=e;cat.c=CE.color;if(h)cat.h=1;else delete cat.h}
+  if(!n)return alert(tr('Enter a name'));
+  if(CATS.some(c=>c.t===CE.type&&c.id!==CE.id&&c.n.toLowerCase()===n.toLowerCase()))return alert(tr('A category with this name already exists'));
+  if(CE.id){const cat=CAT[CE.id];if(n!==cn(cat))cat.n=n;cat.e=e;cat.c=CE.color;if(h)cat.h=1;else delete cat.h}
   else{const cat={id:'c'+uid(),n,e,c:CE.color,t:CE.type};if(h)cat.h=1;CATS.push(cat)}
   await saveCats();
 };
 $('#cDel').onclick=async()=>{
   const cat=CAT[CE.id];if(!cat)return;
-  if(CATS.filter(c=>c.t===cat.t).length<=1)return alert('Keep at least one category of this kind.');
+  if(CATS.filter(c=>c.t===cat.t).length<=1)return alert(tr('Keep at least one category of this kind.'));
   const used=txs.filter(t=>t.cat===cat.id),mv=$('#cMove').value;
   if(used.length&&!mv){
-    if(!confirm(`Hide "${cat.n}"? Its ${used.length} transactions stay in your history, but it disappears from the add screen.`))return;
+    if(!confirm(tr('Hide "{0}"? Its {1} transactions stay in your history, but it disappears from the add screen.',cn(cat),used.length)))return;
     cat.h=1;
   }else{
-    if(!confirm(used.length?`Delete "${cat.n}" and move ${used.length} transactions to "${CAT[mv].n}"? This can't be undone.`:`Delete "${cat.n}"? This can't be undone.`))return;
+    if(!confirm(used.length?tr('Delete "{0}" and move {1} transactions to "{2}"? This can\'t be undone.',cn(cat),used.length,cn(CAT[mv])):tr('Delete "{0}"? This can\'t be undone.',cn(cat))))return;
     if(used.length){for(const t of used){applyTx(t,-1);t.cat=mv;applyTx(t,1)}await store.putMany(used)}
     CATS=CATS.filter(c=>c.id!==cat.id);
   }
@@ -669,7 +717,7 @@ store.load().then(d=>{
     for(const id of ['father','studentship']){const c=CAT[id];if(c&&c.t!=='i'){c.t='i';fixed=true}}
     if(fixed)store.setCats(CATS);
   }
-  rebuild();render();
+  rebuild();applyLang();render();
 });
 if('serviceWorker' in navigator){
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
